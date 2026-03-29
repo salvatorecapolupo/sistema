@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema :: Black Box Lab — Capolupo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --green: #00ff41;
+    --green-dim: #00aa2a;
+    --green-dark: #003310;
+    --bg: #000a02;
+    --panel: #030f05;
+    --border: #00ff4133;
+    --border-bright: #00ff41aa;
+    --red: #ff3c3c;
+    --yellow: #ffdd00;
+    --blue: #00ccff;
+    --text: #c8ffd0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,65,0.015) 2px,
+      rgba(0,255,65,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-bright);
+  }
+
+  header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 20px var(--green);
+    margin-bottom: 4px;
+  }
+
+  header p {
+    color: var(--green-dim);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+  }
+
+  header a {
+    color: var(--green-dim);
+    text-decoration: none;
+    font-size: 0.72rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+    position: relative;
+  }
+
+  .panel::before {
+    content: attr(data-label);
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    background: var(--bg);
+    padding: 0 8px;
+    color: var(--green-dim);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .panel h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 14px;
+    letter-spacing: 0.1em;
+  }
+
+  label {
+    font-size: 0.72rem;
+    color: var(--green-dim);
+    display: block;
+    margin-bottom: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  input[type="number"], input[type="text"], select, textarea {
+    background: #000;
+    border: 1px solid var(--border);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.82rem;
+    padding: 6px 8px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 8px var(--green-dark);
+  }
+
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .row > * { flex: 1; }
+
+  button {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 9px 16px;
+    border: 1px solid var(--green);
+    background: transparent;
+    color: var(--green);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  button:hover {
+    background: var(--green);
+    color: #000;
+    box-shadow: 0 0 16px var(--green);
+  }
+
+  button.danger {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  button.danger:hover {
+    background: var(--red);
+    color: #000;
+    box-shadow: 0 0 16px var(--red);
+  }
+
+  button.secondary {
+    border-color: var(--blue);
+    color: var(--blue);
+    font-size: 0.65rem;
+    margin-top: 3px;
+  }
+  button.secondary:hover {
+    background: var(--blue);
+    color: #000;
+    box-shadow: 0 0 12px var(--blue);
+  }
+
+  /* DIAGRAM */
+  .diagram-wrap {
+    grid-column: 1 / -1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+    position: relative;
+    overflow-x: auto;
+  }
+
+  .diagram-wrap::before {
+    content: 'SCHEMA — VISUALIZZAZIONE SISTEMA';
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    background: var(--bg);
+    padding: 0 8px;
+    color: var(--green-dim);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  canvas {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+  }
+
+  /* OUTPUT AREA */
+  .output-area {
+    grid-column: 1 / -1;
+    background: #000;
+    border: 1px solid var(--border);
+    padding: 14px;
+    font-size: 0.78rem;
+    min-height: 120px;
+    position: relative;
+    white-space: pre-wrap;
+    line-height: 1.7;
+  }
+
+  .output-area::before {
+    content: 'OUTPUT — CONSOLE';
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    background: var(--bg);
+    padding: 0 8px;
+    color: var(--green-dim);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .out-line { color: var(--text); }
+  .out-formula { color: var(--yellow); }
+  .out-result { color: var(--green); font-weight: bold; }
+  .out-feedback { color: var(--blue); }
+  .out-error { color: var(--red); }
+  .out-step { color: var(--green-dim); }
+
+  .io-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .io-item label { font-size: 0.65rem; }
+  .io-item input { font-size: 0.78rem; }
+
+  .func-row {
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+    margin-bottom: 8px;
+  }
+  .func-row > div:first-child { flex: 0.3; }
+  .func-row > div:last-child { flex: 1; }
+
+  select option { background: #000; }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.62rem;
+    padding: 2px 7px;
+    border: 1px solid;
+    letter-spacing: 0.08em;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .badge-green { border-color: var(--green); color: var(--green); }
+  .badge-blue { border-color: var(--blue); color: var(--blue); }
+  .badge-yellow { border-color: var(--yellow); color: var(--yellow); }
+
+  .info-box {
+    background: #00110500;
+    border-left: 3px solid var(--green-dim);
+    padding: 8px 12px;
+    font-size: 0.7rem;
+    color: var(--green-dim);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .history-list {
+    max-height: 120px;
+    overflow-y: auto;
+    font-size: 0.7rem;
+    color: var(--green-dim);
+    border-top: 1px solid var(--border);
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .history-list div { padding: 2px 0; border-bottom: 1px solid #00200800; }
+
+  .step-indicator {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green-dark);
+    border: 1px solid var(--green-dim);
+    display: inline-block;
+  }
+  .step-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    .diagram-wrap, .output-area { grid-column: 1; }
+  }
+
+  .glow-text { text-shadow: 0 0 8px var(--green); }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: var(--green-dim); }
+
+  .math-display {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--yellow);
+    padding: 8px;
+    border: 1px dashed var(--border);
+    margin: 10px 0;
+    letter-spacing: 0.05em;
+  }
+
+  .toggle-feedback {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+  }
+
+  .switch {
+    position: relative;
+    width: 42px; height: 22px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #111;
+    border: 1px solid var(--green-dim);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    left: 2px; top: 2px;
+    background: var(--green-dim);
+    transition: 0.2s;
+  }
+  input:checked + .slider { border-color: var(--green); background: #001a07; }
+  input:checked + .slider::before { transform: translateX(20px); background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  .feedback-label { font-size: 0.72rem; color: var(--green-dim); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬛ BLACK BOX LAB</h1>
+  <p>Teoria dei Sistemi — Simulatore Interattivo &nbsp;|&nbsp; n ingressi · m uscite · feedback</p>
+  <a href="https://salvatorecapolupo.github.io/about-me/" target="_blank">↗ salvatorecapolupo.github.io</a>
+</header>
+
+<div class="grid">
+
+  <!-- CONFIGURAZIONE SISTEMA -->
+  <div class="panel" data-label="01 — Configurazione">
+    <h2>STRUTTURA DEL SISTEMA</h2>
+    <div class="info-box">
+      Un <strong>sistema</strong> è una black box con <em>n</em> ingressi e <em>m</em> uscite.
+      La funzione di trasferimento trasforma gli ingressi in uscite.
+      Il <strong>feedback</strong> riporta l'uscita all'ingresso (retroazione).
+    </div>
+    <div class="row">
+      <div>
+        <label>N. INGRESSI (n)</label>
+        <input type="number" id="nInputs" value="2" min="1" max="6" onchange="buildIO()">
+      </div>
+      <div>
+        <label>N. USCITE (m)</label>
+        <input type="number" id="mOutputs" value="1" min="1" max="4" onchange="buildIO()">
+      </div>
+    </div>
+
+    <div class="toggle-feedback">
+      <label class="switch">
+        <input type="checkbox" id="feedbackToggle" onchange="buildIO()">
+        <span class="slider"></span>
+      </label>
+      <span class="feedback-label">FEEDBACK ATTIVO <span id="fbBadge" class="badge badge-blue" style="display:none">ON</span></span>
+    </div>
+
+    <div id="fbConfig" style="display:none">
+      <label>GUADAGNO RETROAZIONE (β)</label>
+      <input type="number" id="fbGain" value="0.1" step="0.01" min="-2" max="2">
+      <div class="info-box" style="margin-top:8px">
+        Ingresso effettivo: <span class="out-formula">x_eff = x - β · y</span> (retroazione negativa)
+      </div>
+    </div>
+  </div>
+
+  <!-- FUNZIONI DI TRASFERIMENTO -->
+  <div class="panel" data-label="02 — Funzioni">
+    <h2>FUNZIONI DI TRASFERIMENTO</h2>
+    <div class="info-box">
+      Definisci come ogni uscita <em>y<sub>j</sub></em> dipende dagli ingressi.
+      Usa: <code>x1, x2, ..., xn</code> · operatori: <code>+ - * / **</code> · <code>Math.sin, Math.abs</code>, ecc.
+    </div>
+    <div id="funcList"></div>
+    <div class="math-display" id="mathDisplay">y₁ = f(x₁, x₂, ...)</div>
+  </div>
+
+  <!-- VALORI INGRESSI -->
+  <div class="panel" data-label="03 — Ingressi">
+    <h2>VETTORE DI INGRESSO</h2>
+    <div class="info-box">
+      Inserisci i valori numerici degli ingressi x₁ … xₙ.
+    </div>
+    <div class="io-grid" id="inputsGrid"></div>
+
+    <button onclick="runSystem()">▶ ESEGUI SISTEMA</button>
+    <button class="secondary" onclick="runSweep()">⟳ SWEEP x₁ (da–a)</button>
+    <div class="row" style="margin-top:6px">
+      <div><label>da</label><input type="number" id="sweepFrom" value="0" step="0.5"></div>
+      <div><label>a</label><input type="number" id="sweepTo" value="10" step="0.5"></div>
+      <div><label>step</label><input type="number" id="sweepStep" value="1" step="0.1" min="0.01"></div>
+    </div>
+    <button class="danger" onclick="resetAll()" style="margin-top:4px">✕ RESET</button>
+  </div>
+
+  <!-- USCITE -->
+  <div class="panel" data-label="04 — Uscite">
+    <h2>VETTORE DI USCITA</h2>
+    <div class="io-grid" id="outputsGrid"></div>
+    <div class="history-list" id="historyList">
+      <div style="color:#003310">— cronologia vuota —</div>
+    </div>
+  </div>
+
+  <!-- SCHEMA VISUALE -->
+  <div class="diagram-wrap">
+    <canvas id="diagCanvas" height="220"></canvas>
+  </div>
+
+  <!-- CONSOLE OUTPUT -->
+  <div class="output-area" id="console">
+<span class="out-step">Sistema pronto. Configura ingressi e funzioni, poi premi ESEGUI.</span>
+  </div>
+
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+let history = [];
+
+// ─── INIT ─────────────────────────────────────────────────
+function buildIO() {
+  const n = parseInt(document.getElementById('nInputs').value) || 1;
+  const m = parseInt(document.getElementById('mOutputs').value) || 1;
+  const fb = document.getElementById('feedbackToggle').checked;
+
+  document.getElementById('fbConfig').style.display = fb ? 'block' : 'none';
+  document.getElementById('fbBadge').style.display = fb ? 'inline-block' : 'none';
+
+  // Inputs
+  const ig = document.getElementById('inputsGrid');
+  const oldInputs = {};
+  ig.querySelectorAll('input').forEach(i => oldInputs[i.id] = i.value);
+  ig.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const d = document.createElement('div');
+    d.className = 'io-item';
+    const prevVal = oldInputs[`x${i}`] ?? (i === 1 ? '2' : '3');
+    d.innerHTML = `<label>x<sub>${i}</sub></label><input type="number" id="x${i}" value="${prevVal}" step="0.1">`;
+    ig.appendChild(d);
+  }
+
+  // Functions
+  const fl = document.getElementById('funcList');
+  const oldFuncs = {};
+  fl.querySelectorAll('textarea').forEach(t => oldFuncs[t.id] = t.value);
+  fl.innerHTML = '';
+
+  const defaults = [
+    'x1 + x2', 'x1 * x2', 'x1 - x2 + 1', 'Math.pow(x1,2) + x2'
+  ];
+
+  for (let j = 1; j <= m; j++) {
+    const d = document.createElement('div');
+    d.className = 'func-row';
+    const prevF = oldFuncs[`func${j}`] ?? defaults[j-1] ?? 'x1';
+    d.innerHTML = `
+      <div><label>y<sub>${j}</sub> =</label></div>
+      <div>
+        <textarea id="func${j}" rows="2" style="resize:vertical">${prevF}</textarea>
+      </div>`;
+    fl.appendChild(d);
+  }
+
+  updateMathDisplay();
+  drawDiagram();
+  updateOutputGrid(m);
+}
+
+function updateOutputGrid(m) {
+  const og = document.getElementById('outputsGrid');
+  og.innerHTML = '';
+  for (let j = 1; j <= m; j++) {
+    const d = document.createElement('div');
+    d.className = 'io-item';
+    d.innerHTML = `<label>y<sub>${j}</sub></label><input type="number" id="out${j}" value="—" readonly style="color:var(--yellow)">`;
+    og.appendChild(d);
+  }
+}
+
+function updateMathDisplay() {
+  const m = parseInt(document.getElementById('mOutputs').value) || 1;
+  const n = parseInt(document.getElementById('nInputs').value) || 1;
+  const vars = Array.from({length: n}, (_,i) => `x${i+1}`).join(', ');
+  let s = '';
+  for (let j = 1; j <= m; j++) {
+    const fe = document.getElementById(`func${j}`);
+    s += `y${j} = f${j}(${vars})` + (fe ? ` ≡ ${fe.value}` : '') + (j < m ? '\n' : '');
+  }
+  document.getElementById('mathDisplay').textContent = s;
+}
+
+// ─── EVALUATE ─────────────────────────────────────────────
+function evalSystem(inputVals) {
+  const n = inputVals.length;
+  const m = parseInt(document.getElementById('mOutputs').value) || 1;
+  const fb = document.getElementById('feedbackToggle').checked;
+  const beta = parseFloat(document.getElementById('fbGain')?.value) || 0;
+
+  // Build scope
+  let xVals = [...inputVals];
+
+  // First pass (no feedback)
+  const computeOutputs = (xs) => {
+    const scope = {};
+    xs.forEach((v, i) => { scope[`x${i+1}`] = v; });
+    // also expose Math
+    const args = Object.keys(scope).map(k => scope[k]);
+    const outputs = [];
+    for (let j = 1; j <= m; j++) {
+      const expr = document.getElementById(`func${j}`)?.value || '0';
+      try {
+        const fn = new Function(...Object.keys(scope), `"use strict"; return (${expr});`);
+        outputs.push(fn(...args));
+      } catch(e) {
+        outputs.push(NaN);
+      }
+    }
+    return outputs;
+  };
+
+  let outs = computeOutputs(xVals);
+
+  if (fb) {
+    // Retroazione: usa y1 come segnale di feedback principale
+    const y1 = outs[0] || 0;
+    const xEff = xVals.map((x, i) => i === 0 ? x - beta * y1 : x);
+    outs = computeOutputs(xEff);
+    return { outputs: outs, xEff };
+  }
+
+  return { outputs: outs, xEff: xVals };
+}
+
+// ─── RUN ──────────────────────────────────────────────────
+function runSystem() {
+  const n = parseInt(document.getElementById('nInputs').value) || 1;
+  const inputs = [];
+  for (let i = 1; i <= n; i++) {
+    inputs.push(parseFloat(document.getElementById(`x${i}`)?.value) || 0);
+  }
+
+  const { outputs, xEff } = evalSystem(inputs);
+  const fb = document.getElementById('feedbackToggle').checked;
+
+  // Update output display
+  outputs.forEach((v, j) => {
+    const el = document.getElementById(`out${j+1}`);
+    if (el) el.value = isNaN(v) ? 'ERR' : +v.toFixed(4);
+  });
+
+  // Console log
+  const m = parseInt(document.getElementById('mOutputs').value) || 1;
+  let log = `\n<span class="out-step">─── ELABORAZIONE ────────────────────────</span>\n`;
+  log += `<span class="out-line">INGRESSO:  [${inputs.map((v,i)=>`x${i+1}=${v}`).join(', ')}]</span>\n`;
+  if (fb) {
+    const beta = parseFloat(document.getElementById('fbGain').value) || 0;
+    log += `<span class="out-feedback">FEEDBACK:  β=${beta}  →  x₁_eff = x₁ - β·y₁ = ${+xEff[0].toFixed(4)}</span>\n`;
+  }
+  for (let j = 0; j < outputs.length; j++) {
+    const expr = document.getElementById(`func${j+1}`)?.value || '';
+    log += `<span class="out-formula">f${j+1}:  y${j+1} = ${expr}</span>\n`;
+    log += `<span class="out-result">         → y${j+1} = ${isNaN(outputs[j]) ? '⚠ ERRORE ESPRESSIONE' : +outputs[j].toFixed(6)}</span>\n`;
+  }
+
+  appendConsole(log);
+  addHistory(inputs, outputs);
+  drawDiagram(inputs, outputs);
+  updateMathDisplay();
+}
+
+function runSweep() {
+  const n = parseInt(document.getElementById('nInputs').value) || 1;
+  const from = parseFloat(document.getElementById('sweepFrom').value) || 0;
+  const to   = parseFloat(document.getElementById('sweepTo').value) || 10;
+  const step = Math.max(parseFloat(document.getElementById('sweepStep').value) || 1, 0.001);
+
+  const baseInputs = [];
+  for (let i = 1; i <= n; i++) baseInputs.push(parseFloat(document.getElementById(`x${i}`)?.value) || 0);
+
+  let log = `\n<span class="out-step">─── SWEEP x₁ da ${from} a ${to} (Δ=${step}) ─────</span>\n`;
+  log += `<span class="out-step">  x₁       →   y₁ (altri parametri fissi)</span>\n`;
+
+  let count = 0;
+  for (let x = from; x <= to + 1e-9; x += step) {
+    if (count++ > 200) { log += `<span class="out-error">  [troncato a 200 iterazioni]</span>\n`; break; }
+    const inputs = [...baseInputs];
+    inputs[0] = +x.toFixed(6);
+    const { outputs } = evalSystem(inputs);
+    const y1 = isNaN(outputs[0]) ? 'ERR' : +outputs[0].toFixed(4);
+    log += `<span class="out-line">  x₁=${(+x.toFixed(3)).toString().padEnd(8)} → y₁=${y1}</span>\n`;
+  }
+
+  appendConsole(log);
+}
+
+// ─── HISTORY ──────────────────────────────────────────────
+function addHistory(inputs, outputs) {
+  const entry = `x=[${inputs.map(v=>+v.toFixed(2)).join(',')}] → y=[${outputs.map(v=>isNaN(v)?'ERR':+v.toFixed(3)).join(',')}]`;
+  history.unshift(entry);
+  if (history.length > 30) history.pop();
+  const hl = document.getElementById('historyList');
+  hl.innerHTML = history.map(h => `<div>${h}</div>`).join('');
+}
+
+// ─── CONSOLE ──────────────────────────────────────────────
+function appendConsole(html) {
+  const c = document.getElementById('console');
+  c.innerHTML += html;
+  c.scrollTop = c.scrollHeight;
+}
+
+function resetAll() {
+  history = [];
+  document.getElementById('historyList').innerHTML = '<div style="color:#003310">— cronologia vuota —</div>';
+  document.getElementById('console').innerHTML = '<span class="out-step">Sistema resettato.</span>\n';
+  updateOutputGrid(parseInt(document.getElementById('mOutputs').value) || 1);
+  drawDiagram();
+}
+
+// ─── CANVAS DIAGRAM ───────────────────────────────────────
+function drawDiagram(inputVals, outputVals) {
+  const canvas = document.getElementById('diagCanvas');
+  const W = canvas.parentElement.clientWidth - 32;
+  canvas.width = W;
+  const H = 220;
+  const ctx = canvas.getContext('2d');
+
+  const n = parseInt(document.getElementById('nInputs').value) || 1;
+  const m = parseInt(document.getElementById('mOutputs').value) || 1;
+  const fb = document.getElementById('feedbackToggle').checked;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#000a02';
+  ctx.fillRect(0, 0, W, H);
+
+  const green = '#00ff41';
+  const greenDim = '#00aa2a';
+  const yellow = '#ffdd00';
+  const blue = '#00ccff';
+  const red = '#ff3c3c';
+
+  const boxW = Math.min(160, W * 0.28);
+  const boxH = 80;
+  const boxX = W / 2 - boxW / 2;
+  const boxY = H / 2 - boxH / 2 - (fb ? 20 : 0);
+  const padL = 20;
+  const padR = W - 20;
+
+  // helper
+  const line = (x1,y1,x2,y2,col,dash=[]) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const arrow = (x,y,dir='right',col=green) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    if (dir === 'right') { ctx.moveTo(x,y-5); ctx.lineTo(x+10,y); ctx.lineTo(x,y+5); }
+    else if (dir === 'left') { ctx.moveTo(x,y-5); ctx.lineTo(x-10,y); ctx.lineTo(x,y+5); }
+    else if (dir === 'up') { ctx.moveTo(x-5,y); ctx.lineTo(x,y-10); ctx.lineTo(x+5,y); }
+    ctx.closePath();
+    ctx.fill();
+  };
+  const text = (t,x,y,col=green,size=11,align='center') => {
+    ctx.fillStyle = col;
+    ctx.font = `${size}px "Share Tech Mono", monospace`;
+    ctx.textAlign = align;
+    ctx.fillText(t, x, y);
+  };
+
+  // Glow
+  ctx.shadowColor = green;
+  ctx.shadowBlur = 8;
+
+  // BLACK BOX
+  ctx.strokeStyle = green;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.shadowBlur = 0;
+
+  // Box fill subtle
+  ctx.fillStyle = '#001a07';
+  ctx.fillRect(boxX+1, boxY+1, boxW-2, boxH-2);
+
+  text('BLACK BOX', W/2, boxY + 26, green, 11);
+  text('f : Rⁿ → Rᵐ', W/2, boxY + 44, yellow, 10);
+  text(`n=${n}  m=${m}`, W/2, boxY + 62, greenDim, 10);
+
+  // Input lines
+  const inSpacing = boxH / (n + 1);
+  for (let i = 0; i < n; i++) {
+    const y = boxY + inSpacing * (i + 1);
+    const xStart = padL + 40;
+    line(xStart, y, boxX, y, green);
+    arrow(boxX - 2, y, 'right', green);
+    const label = `x${i+1}`;
+    const val = inputVals ? `=${+inputVals[i].toFixed(2)}` : '';
+    text(label + val, xStart - 4, y + 4, green, 10, 'right');
+
+    // dot on left
+    ctx.fillStyle = green;
+    ctx.beginPath();
+    ctx.arc(xStart - 2, y, 3, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Output lines
+  const outSpacing = boxH / (m + 1);
+  for (let j = 0; j < m; j++) {
+    const y = boxY + outSpacing * (j + 1);
+    const xEnd = padR - 40;
+    line(boxX + boxW, y, xEnd, y, yellow);
+    arrow(xEnd - 2, y, 'right', yellow);
+    const label = `y${j+1}`;
+    const val = outputVals && !isNaN(outputVals[j]) ? `=${+outputVals[j].toFixed(2)}` : '';
+    text(label + val, xEnd + 6, y + 4, yellow, 10, 'left');
+  }
+
+  // FEEDBACK
+  if (fb) {
+    const beta = parseFloat(document.getElementById('fbGain')?.value) || 0;
+    const y1LineY = boxY + outSpacing * 1; // first output
+    const fbY = boxY + boxH + 36;
+    const leftJoin = padL + 40;
+    const rightJoin = padR - 40;
+
+    // from right output down
+    line(rightJoin - 2, y1LineY, rightJoin - 2, fbY, blue, [4,3]);
+    // across bottom
+    line(rightJoin - 2, fbY, leftJoin - 2, fbY, blue, [4,3]);
+    // up to input
+    line(leftJoin - 2, fbY, leftJoin - 2, boxY + inSpacing, blue, [4,3]);
+    arrow(leftJoin - 2, boxY + inSpacing + 2, 'up', blue);
+
+    // beta label
+    text(`β=${beta}`, W/2, fbY + 13, blue, 10);
+    // summation node
+    ctx.strokeStyle = blue;
+    ctx.lineWidth = 1.2;
+    ctx.shadowColor = blue;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.arc(leftJoin - 2, boxY + inSpacing, 8, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    text('Σ', leftJoin - 2, boxY + inSpacing + 4, blue, 10);
+  }
+
+  // Legend
+  text('INGRESSO', padL, H - 10, greenDim, 9);
+  text('USCITA', padR, H - 10, '#aa9900', 9, 'right');
+  if (fb) text('RETROAZIONE', W/2, H - 10, blue, 9);
+}
+
+// ─── BOOT ─────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  drawDiagram();
+});
+
+buildIO();
+</script>
+</body>
+</html>
